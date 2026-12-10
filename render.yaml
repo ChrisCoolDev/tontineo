@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: tontineo-api
+    runtime: docker
+    plan: free
+    region: ohio
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

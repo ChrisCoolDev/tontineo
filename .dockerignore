@@ -1,0 +1,8 @@
+.git
+.env
+.env.example
+dist-newstyle
+cabal.project.local
+docs
+shine-api.sqlite*
+*.log

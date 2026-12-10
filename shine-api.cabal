@@ -1,0 +1,62 @@
+cabal-version: 3.0
+name:          shine-api
+version:       0.2.0.0
+license:       MIT
+build-type:    Simple
+
+common warnings
+  default-language:   GHC2021
+  default-extensions:
+    DeriveAnyClass
+    DerivingStrategies
+    DuplicateRecordFields
+    NoFieldSelectors
+    OverloadedRecordDot
+    OverloadedStrings
+  ghc-options:        -Wall -Wcompat
+
+library
+  import:          warnings
+  hs-source-dirs:  src
+  exposed-modules:
+    ShineApi.App
+    ShineApi.Controllers.AuthController
+    ShineApi.Controllers.ContributionController
+    ShineApi.Controllers.GroupController
+    ShineApi.Controllers.HealthController
+    ShineApi.Domain.Contribution
+    ShineApi.Domain.Group
+    ShineApi.Domain.User
+    ShineApi.Infra.Auth
+    ShineApi.Infra.Postgres
+    ShineApi.Providers.AppServiceProvider
+    ShineApi.Repositories.ContributionRepository
+    ShineApi.Repositories.GroupRepository
+    ShineApi.Repositories.UserRepository
+    ShineApi.Routes.Api
+    ShineApi.Services.AuthService
+    ShineApi.Services.ContributionService
+    ShineApi.Services.GroupService
+  build-depends:
+    , aeson
+    , ask
+    , base               >=4.18 && <5
+    , base64-bytestring
+    , bytestring
+    , containers
+    , crypton
+    , postgresql-libpq
+    , ram
+    , text
+    , time
+    , wai
+
+executable shine-api
+  import:         warnings
+  hs-source-dirs: app
+  main-is:        Main.hs
+  ghc-options:    -threaded -rtsopts -with-rtsopts=-N
+  build-depends:
+    , shine-api
+    , ask
+    , base           >=4.18 && <5
