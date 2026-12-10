@@ -49,6 +49,7 @@ library
     , ram
     , text
     , time
+    , vector
     , wai
 
 executable shine-api

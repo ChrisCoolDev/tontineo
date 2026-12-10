@@ -7,8 +7,10 @@ module ShineApi.Infra.Postgres
 import Ask (Config, DbConnection (..), DbError (..), DbHandle (..), SqlDialect (..), SqlRow, SqlValue (..), getTextOr)
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (SomeException, onException, throwIO, try)
+import Data.Aeson qualified as Aeson
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
+import Data.ByteString.Lazy qualified as BSL
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef, writeIORef)
 import Data.Int (Int64)
 import Data.Maybe (fromMaybe)
@@ -16,6 +18,8 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Text.Encoding.Error (lenientDecode)
+import Data.Time (defaultTimeLocale, formatTime)
+import Data.Vector qualified as V
 import Database.PostgreSQL.LibPQ qualified as PQ
 import Text.Read (readMaybe)
 
@@ -32,6 +36,10 @@ toPgParam val = case val of
   SqlText t -> Just (PQ.Oid 0, TE.encodeUtf8 t, PQ.Text)
   SqlBool b -> Just (PQ.Oid 0, if b then "true" else "false", PQ.Text)
   SqlBlob bs -> Just (PQ.Oid 17, bs, PQ.Binary)
+  SqlNumeric s -> Just (PQ.Oid 0, BS8.pack (show s), PQ.Text)
+  SqlTimestamp ts -> Just (PQ.Oid 0, BS8.pack (formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%S%QZ" ts), PQ.Text)
+  SqlUuid u -> Just (PQ.Oid 0, BS8.pack (show u), PQ.Text)
+  SqlJson v -> Just (PQ.Oid 0, BSL.toStrict (Aeson.encode v), PQ.Text)
 
 fromPgField :: PQ.Oid -> Maybe BS.ByteString -> SqlValue
 fromPgField _ Nothing = SqlNull
@@ -90,12 +98,13 @@ readRows res = do
   mapM (readRow nCols colOids) [0 .. nRows - 1]
   where
     readRow nCols colOids rIdx =
-      mapM
-        ( \(cIdx, oid) -> do
-            mVal <- PQ.getvalue res (PQ.Row rIdx) (PQ.Col cIdx)
-            pure (fromPgField oid mVal)
-        )
-        (zip [0 .. nCols - 1] colOids)
+      V.fromList
+        <$> mapM
+          ( \(cIdx, oid) -> do
+              mVal <- PQ.getvalue res (PQ.Row rIdx) (PQ.Col cIdx)
+              pure (fromPgField oid mVal)
+          )
+          (zip [0 .. nCols - 1] colOids)
 
 mkConn :: PQ.Connection -> DbConnection
 mkConn conn =

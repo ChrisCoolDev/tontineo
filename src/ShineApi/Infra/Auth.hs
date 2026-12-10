@@ -9,7 +9,7 @@ module ShineApi.Infra.Auth
   , extractBearerToken
   ) where
 
-import Ask
+import Ask hiding (JwtClaims)
 import Crypto.Hash (Digest, SHA256, hash)
 import Crypto.MAC.HMAC (HMAC, hmac)
 import Crypto.Random (getRandomBytes)
